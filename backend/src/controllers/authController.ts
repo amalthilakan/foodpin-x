@@ -1,3 +1,4 @@
+import { env } from '../config/env';
 import bcrypt from 'bcryptjs';
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
@@ -74,7 +75,7 @@ export const login = async (req: Request, res: Response, next: NextFunction) => 
             return;
         }
 
-        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET || 'secret', {
+        const token = jwt.sign({ id: user._id }, env.JWT_SECRET, {
             expiresIn: '7d',
         });
 

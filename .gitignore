@@ -45,3 +45,8 @@ app-example
 .env
 .env.local
 .env.*.local
+# Docker
+.env.docker
+
+# Service account keys / credentials
+**/serviceAccountKey.json

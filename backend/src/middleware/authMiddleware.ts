@@ -1,3 +1,4 @@
+import { env } from '../config/env';
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 
@@ -15,7 +16,7 @@ export const protect = (req: AuthRequest, res: Response, next: NextFunction) => 
     }
 
     try {
-        req.user = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+        req.user = jwt.verify(token, env.JWT_SECRET);
     } catch (error) {
         res.status(401).json({ message: 'Not authorized, token failed' });
         return;

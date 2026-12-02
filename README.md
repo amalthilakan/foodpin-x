@@ -111,8 +111,11 @@
   EXPO_PUBLIC_API_URL=http://192.168.1.20:5000
   ```
 
-  No map API keys are needed: the map is Leaflet with OpenStreetMap tiles, and
-  restaurant search uses OpenStreetMap's free Overpass API.
+  No map API keys are needed. The map is Leaflet showing OpenFreeMap's free
+  vector tiles (OpenStreetMap data), with plain OpenStreetMap tiles on devices
+  without WebGL. Restaurant search uses Photon (photon.komoot.io), a free
+  OpenStreetMap search API, and falls back to the Overpass API if Photon is down.
+  Set `PHOTON_URL` / `OVERPASS_URL` in `backend/.env` to use self-hosted servers.
 
   ### 5. Run the App
   ```bash
@@ -121,6 +124,46 @@
   Scan the QR code with Expo Go to launch!
 
 </details>
+
+## 🐳 Running the Backend with Docker
+
+The backend ships as a Docker stack: **MongoDB**, the **API** (any number of
+replicas) and an **nginx** load balancer in front of them.
+
+```bash
+cp .env.docker.example .env.docker   # then set JWT_SECRET (32+ characters)
+docker compose up -d --build         # API at http://localhost:8080
+```
+
+| Task | Command |
+|---|---|
+| Scale the API to 4 replicas | `docker compose up -d --scale api=4` |
+| Follow API logs | `docker compose logs -f api` |
+| Rebuild and restart the API after a code change | `docker compose up -d --build api` |
+| Stop (keeps the database) | `docker compose down` |
+| Stop and delete the database | `docker compose down -v` |
+
+Point the app at the stack with `EXPO_PUBLIC_API_URL=http://<your-computer's-LAN-IP>:8080`.
+
+How it is set up for scaling:
+- **Stateless API replicas.** Logins are JWTs and all data lives in MongoDB, so
+  any replica can serve any request. nginx re-resolves the `api` service through
+  Docker DNS, so new replicas get traffic without a restart.
+- **Health checks.** `GET /health/live` (process up) and `GET /health/ready`
+  (database connected). Docker restarts unhealthy containers, and nginx only
+  starts once the API is ready.
+- **Graceful shutdown.** On `SIGTERM` the API finishes in-flight requests and
+  closes its database connection before exiting.
+- **Validated config.** All environment variables are read in
+  `backend/src/config/env.ts`. In production the API refuses to start without a
+  strong `JWT_SECRET`.
+- **Small, non-root image.** A multi-stage build ships only compiled JS and
+  production dependencies.
+- **Managed database.** To use MongoDB Atlas, set `MONGO_URI` in `.env.docker`.
+  The bundled `mongo` service can then be removed.
+
+Each replica caches map-search results in memory, so caches aren't shared
+between replicas. That's fine at this size. Add Redis if search traffic grows a lot.
 
 ## 📱 Screenshots
 
